@@ -299,6 +299,8 @@ async def experiment(
         attacked_filename = "mp3/attack_MP3.wav" if attack == "MP3" else "attacked_watermarked.wav"
         return {"message": "攻击实验完成", "job_id": job_id, "metrics": report,
                 "artifacts": [
+                    artifact(job_id, "secret.wav", "audio", "攻击前的秘密音频"),
+                    artifact(job_id, "watermarked.wav", "audio", "攻击前的载体音频（已嵌入水印）"),
                     artifact(job_id, attacked_filename, "audio", "攻击后的载体音频"),
                     artifact(job_id, "recovered_secret.wav", "audio", "攻击后还原的秘密音频"),
                     artifact(job_id, "metrics.json", "json", "实验指标报告"),
