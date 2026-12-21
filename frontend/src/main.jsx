@@ -79,6 +79,7 @@ function EncryptPanel() {
   const { result, error, loading, submit } = useSubmit('/api/encrypt')
   const run = () => { if (!secret || !cover) return; const form = new FormData(); form.append('secret_audio', secret); form.append('cover_audio', cover); form.append('map_name', map); submit(form) }
   return <Panel title="加密模块" desc="上传秘密语音和载体语音，生成嵌入水印后的载体、恢复语音、密钥和质量指标。">
+    <p className="frame-hint">帧长提示：秘密语音按 96 个采样点分帧，载体语音按 512 个采样点分帧。因此在采样率相同的情况下，载体语音时长至少应达到秘密语音的 5.4 倍，否则可能无法容纳完整水印。当前系统会将秘密语音转换为 8 kHz、载体语音转换为 48 kHz。</p>
     <div className="two-col"><FileInput label="秘密语音（8 kHz WAV）" file={secret} onChange={setSecret} /><FileInput label="载体语音（48 kHz WAV）" file={cover} onChange={setCover} /></div>
     <Select label="选帧映射" value={map} onChange={setMap} options={maps} /><button onClick={run} disabled={!secret || !cover || loading}>{loading ? '处理中…' : '开始加密'}</button><Notice error={error} /><Result result={result} />
   </Panel>
