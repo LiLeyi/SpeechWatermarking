@@ -284,22 +284,36 @@ async def experiment(
             if attacked is None:
                 raise HTTPException(400, "MP3 编码器不可用")
             attacked_path = job / "mp3" / "attack_MP3.wav"
+            secret_attacked = mp3_attack(secret, secret_fs, job / "mp3_secret")
+            if secret_attacked is None:
+                raise HTTPException(400, "MP3 编码器不可用")
+            secret_attacked_path = job / "mp3_secret" / "attack_MP3.wav"
         else:
             attacked = attack_with_strength(watermarked, cover_fs, attack, strength)
             attacked_path = job / "attacked_watermarked.wav"
             write_wav(attacked_path, cover_fs, attacked)
+            secret_attacked = attack_with_strength(secret, secret_fs, attack, strength)
+            secret_attacked_path = job / "direct_attacked_secret.wav"
+            write_wav(secret_attacked_path, secret_fs, secret_attacked)
         attacked_recovered = decompress_secret(extract(attacked, key))
         recovered_path = job / "recovered_secret.wav"
         write_wav(recovered_path, secret_fs, attacked_recovered)
         metrics = calculate_metrics(secret, attacked_recovered, cover_path, attacked_path,
                                     cover, watermarked, secret_fs)
+        if attack == "MP3":
+            direct_secret_filename = "mp3_secret/attack_MP3.wav"
+        else:
+            direct_secret_filename = "direct_attacked_secret.wav"
         report = {**metrics, "attack": attack, "strength": strength,
                   "map_name": map_name, "compression": compression, "job_id": job_id}
+        report["direct_secret_attack_ncc"] = ncc(secret, secret_attacked)
+        report["direct_secret_attack_pesq"] = pesq_score(secret, secret_attacked, secret_fs)
         (job / "metrics.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         attacked_filename = "mp3/attack_MP3.wav" if attack == "MP3" else "attacked_watermarked.wav"
         return {"message": "攻击实验完成", "job_id": job_id, "metrics": report,
                 "artifacts": [
                     artifact(job_id, "secret.wav", "audio", "攻击前的秘密音频"),
+                    artifact(job_id, direct_secret_filename, "audio", "直接攻击后的秘密音频"),
                     artifact(job_id, "watermarked.wav", "audio", "攻击前的载体音频（已嵌入水印）"),
                     artifact(job_id, attacked_filename, "audio", "攻击后的载体音频"),
                     artifact(job_id, "recovered_secret.wav", "audio", "攻击后还原的秘密音频"),
