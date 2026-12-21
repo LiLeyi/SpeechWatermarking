@@ -162,6 +162,8 @@ npm run dev
 - **解密模块**：上传水印载体和对应 `key.npz`，还原秘密语音。
 - **实验模块**：上传两段语音，选择攻击方式和攻击强度，在线播放攻击后的载体与恢复秘密语音，并查看 NCC、PESQ、ODG 和 SNR。
 
+上传音频时支持 OGG、MP3、M4A 等常见格式。后端会在处理开始前自动调用 FFmpeg 将秘密语音转换为单声道 8 kHz WAV，将载体语音转换为单声道 48 kHz WAV；因此不需要手动转换格式。若提示找不到 FFmpeg，请先执行 `uv sync`，项目会使用 `imageio-ffmpeg` 提供的内置 FFmpeg。
+
 后端接口文档启动后可在 <http://127.0.0.1:8000/docs> 查看。详细说明见 [`backend/README.md`](backend/README.md) 和 [`frontend/README.md`](frontend/README.md)。
 
 ### 常用开发命令

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import tempfile
 import uuid
 from pathlib import Path
@@ -58,6 +59,46 @@ async def save_upload(upload: UploadFile, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("wb") as handle:
         shutil.copyfileobj(upload.file, handle)
+
+
+def ffmpeg_executable() -> str | None:
+    executable = shutil.which("ffmpeg")
+    if executable:
+        return executable
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except ImportError:
+        return None
+
+
+def normalize_audio(source: Path, target: Path, sample_rate: int) -> Path:
+    """Convert common audio formats to mono PCM WAV for the algorithm."""
+    executable = ffmpeg_executable()
+    if executable is None:
+        raise HTTPException(400, "无法转换音频格式：未找到 FFmpeg。请运行 uv sync 后重试。")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        subprocess.run(
+            [executable, "-y", "-i", str(source), "-vn", "-ac", "1",
+             "-ar", str(sample_rate), "-c:a", "pcm_s16le", str(target)],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            timeout=120,
+        )
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        detail = getattr(exc, "stderr", b"")
+        if isinstance(detail, bytes):
+            detail = detail.decode("utf-8", errors="replace")[-300:]
+        raise HTTPException(400, f"音频格式转换失败：{detail}") from exc
+    return target
+
+
+async def save_and_normalize(upload: UploadFile, job: Path, name: str,
+                             sample_rate: int) -> Path:
+    source = job / f"{name}.upload{Path(upload.filename or '').suffix}"
+    target = job / f"{name}.wav"
+    await save_upload(upload, source)
+    return normalize_audio(source, target, sample_rate)
 
 
 def artifact(job_id: str, filename: str, kind: str, label: str) -> dict:
@@ -156,9 +197,8 @@ async def encrypt(
     job_id = uuid.uuid4().hex
     job = FILES / job_id
     job.mkdir(parents=True)
-    secret_path, cover_path = job / "secret.wav", job / "cover.wav"
-    await save_upload(secret_audio, secret_path)
-    await save_upload(cover_audio, cover_path)
+    secret_path = await save_and_normalize(secret_audio, job, "secret", 8_000)
+    cover_path = await save_and_normalize(cover_audio, job, "cover", 48_000)
     try:
         secret_fs, secret = read_wav(secret_path)
         cover_fs, cover = read_wav(cover_path)
@@ -195,8 +235,10 @@ async def decrypt(
     job_id = uuid.uuid4().hex
     job = FILES / job_id
     job.mkdir(parents=True)
-    watermarked_path, key_path = job / "watermarked.wav", job / "key.npz"
-    await save_upload(watermarked_audio, watermarked_path)
+    watermarked_upload = job / f"watermarked.upload{Path(watermarked_audio.filename or '').suffix}"
+    await save_upload(watermarked_audio, watermarked_upload)
+    watermarked_path = normalize_audio(watermarked_upload, job / "watermarked.wav", 48_000)
+    key_path = job / "key.npz"
     await save_upload(key_file, key_path)
     try:
         cover_fs, watermarked = read_wav(watermarked_path)
@@ -228,9 +270,8 @@ async def experiment(
     job_id = uuid.uuid4().hex
     job = FILES / job_id
     job.mkdir(parents=True)
-    secret_path, cover_path = job / "secret.wav", job / "cover.wav"
-    await save_upload(secret_audio, secret_path)
-    await save_upload(cover_audio, cover_path)
+    secret_path = await save_and_normalize(secret_audio, job, "secret", 8_000)
+    cover_path = await save_and_normalize(cover_audio, job, "cover", 48_000)
     try:
         secret_fs, secret = read_wav(secret_path)
         cover_fs, cover = read_wav(cover_path)
