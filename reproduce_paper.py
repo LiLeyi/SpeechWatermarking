@@ -19,6 +19,7 @@ import json
 import re
 import shutil
 import subprocess
+import os
 import tempfile
 from pathlib import Path
 
@@ -48,7 +49,8 @@ CHAOS_R = 3.95
 MAP_RANDOM_SEED = 2024
 SEGMENTS = 8
 MATRIX_SIDE = 4
-EAQUAL_EXE = Path(__file__).resolve().parent / "tools" / "eaqual" / "bin" / "EAQUAL.exe"
+EAQUAL_NAME = "EAQUAL.exe" if os.name == "nt" else "EAQUAL"
+EAQUAL_EXE = Path(__file__).resolve().parent / "tools" / "eaqual" / "bin" / EAQUAL_NAME
 
 
 def read_wav(path: Path) -> tuple[int, np.ndarray]:
