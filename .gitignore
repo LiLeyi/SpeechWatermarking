@@ -1,0 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+
+# uv / virtualenv
+.venv/
+venv/
+env/
+ENV/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Test and tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# IDE and operating system files
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+~$*
+*.o
+*.lo
+*.la
+*.a
+
+# Generated audio and data files
+*.wav
+*.mp3
+*.npz
+data/
+
+# Generated experiment directories at the project root
+batch_metrics_debug/
+batch_metrics_mp3/
+batch_results/
+batch_results_debug/
+results_*/
+
+# Generated files under result/
+result/**/watermarked.wav
+result/**/recovered_secret.wav
+result/**/attacked_watermarked.wav
+result/**/attack_*.wav
+result/**/attack_*.mp3
+result/**/_mp3_source.wav
+result/**/key.npz
+result/**/metrics.json
+result/**/results.csv
+result/**/results.json
+
+# Local repository metadata accidentally copied with bundled tools
+tools/eaqual/.git/
+
+# Keep result documentation trackable even when generated files are ignored
+!result/README.md
+!result/*/README.md
+
+docs/.*
