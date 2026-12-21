@@ -49,8 +49,9 @@ CHAOS_R = 3.95
 MAP_RANDOM_SEED = 2024
 SEGMENTS = 8
 MATRIX_SIDE = 4
-EAQUAL_NAME = "EAQUAL.exe" if os.name == "nt" else "EAQUAL"
-EAQUAL_EXE = Path(__file__).resolve().parent / "tools" / "eaqual" / "bin" / EAQUAL_NAME
+EAQUAL_BIN_DIR = Path(__file__).resolve().parent / "tools" / "eaqual" / "bin"
+EAQUAL_WINDOWS_EXE = EAQUAL_BIN_DIR / "EAQUAL.exe"
+EAQUAL_LINUX_EXE = EAQUAL_BIN_DIR / "EAQUAL"
 
 
 def read_wav(path: Path) -> tuple[int, np.ndarray]:
@@ -298,13 +299,32 @@ def odg_score(reference_path: Path, test_path: Path) -> float | None:
     # paths relative to the project root.
     reference_path = reference_path.resolve()
     test_path = test_path.resolve()
-    if not EAQUAL_EXE.exists() or not reference_path.exists() or not test_path.exists():
+    if not reference_path.exists() or not test_path.exists():
+        return None
+
+    # EAQUAL 0.1.3alpha is an old Windows-oriented implementation.  Its
+    # separately compiled Linux binary gives materially different ODG values
+    # for the same WAV files, so prefer the original Windows binary under Wine
+    # when running on Linux.  Keep the native binary as a fallback for systems
+    # without Wine.
+    command: list[str]
+    env = None
+    if os.name == "nt" and EAQUAL_WINDOWS_EXE.exists():
+        command = [str(EAQUAL_WINDOWS_EXE)]
+    elif EAQUAL_WINDOWS_EXE.exists() and shutil.which("wine"):
+        command = [shutil.which("wine") or "wine", str(EAQUAL_WINDOWS_EXE)]
+        env = os.environ.copy()
+        env.setdefault("WINEDEBUG", "-all")
+        env.setdefault("WINEPREFIX", str(Path(tempfile.gettempdir()) / "speech-watermarking-wine"))
+    elif EAQUAL_LINUX_EXE.exists():
+        command = [str(EAQUAL_LINUX_EXE)]
+    else:
         return None
     try:
         completed = subprocess.run(
-            [str(EAQUAL_EXE), "-fref", str(reference_path), "-ftest", str(test_path)],
+            [*command, "-fref", str(reference_path), "-ftest", str(test_path)],
             check=True, capture_output=True, text=True, encoding="utf-8",
-            errors="replace", timeout=180, cwd=tempfile.gettempdir(),
+            errors="replace", timeout=180, cwd=tempfile.gettempdir(), env=env,
         )
     except (OSError, subprocess.SubprocessError):
         return None
