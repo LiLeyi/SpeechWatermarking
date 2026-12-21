@@ -163,3 +163,95 @@ npm run dev
 - **实验模块**：上传两段语音，选择攻击方式和攻击强度，在线播放攻击后的载体与恢复秘密语音，并查看 NCC、PESQ、ODG 和 SNR。
 
 后端接口文档启动后可在 <http://127.0.0.1:8000/docs> 查看。详细说明见 [`backend/README.md`](backend/README.md) 和 [`frontend/README.md`](frontend/README.md)。
+
+### 常用开发命令
+
+在项目根目录执行：
+
+```powershell
+# 安装或同步 Python 依赖
+uv sync
+
+# 检查后端代码能否导入
+\.\.venv\Scripts\python.exe -c "import backend.main; print('backend import ok')"
+
+# 启动后端 API
+uv run uvicorn backend.main:app --reload --port 8000
+```
+
+在另一个终端执行：
+
+```powershell
+# 安装前端依赖
+cd frontend
+npm install
+
+# 启动前端开发服务器
+npm run dev
+
+# 构建前端生产版本
+npm run build
+
+# 预览生产构建结果
+npm run preview
+```
+
+后端启动后可用以下命令检查服务：
+
+```powershell
+curl.exe http://127.0.0.1:8000/api/health
+```
+
+也可以打开自动生成的接口页面：
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### API 命令行测试
+
+加密接口：
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/api/encrypt `
+  -F "secret_audio=@data/NOIZEUS/NOIZEUS/clean_noizeus/wav/sp01.wav" `
+  -F "cover_audio=@data/USAC/Chorus.wav" `
+  -F "map_name=logistic"
+```
+
+实验接口：
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/api/experiment `
+  -F "secret_audio=@data/NOIZEUS/NOIZEUS/clean_noizeus/wav/sp01.wav" `
+  -F "cover_audio=@data/USAC/Chorus.wav" `
+  -F "attack=AWGN" `
+  -F "strength=0.5" `
+  -F "map_name=logistic"
+```
+
+解密接口需要先从加密接口结果中取得 `watermarked.wav` 和 `key.npz`：
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/api/decrypt `
+  -F "watermarked_audio=@watermarked.wav" `
+  -F "key_file=@key.npz"
+```
+
+### Git 提交和推送
+
+```powershell
+git status
+git add -A
+git commit -m "Describe your change"
+git push origin main
+```
+
+如果只是继续开发，建议先创建分支：
+
+```powershell
+git switch -c feature/your-feature
+git add -A
+git commit -m "Add your feature"
+git push -u origin feature/your-feature
+```
