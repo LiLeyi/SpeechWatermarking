@@ -137,3 +137,29 @@ result/mapping_comparison/summary.md
 ```
 
 算法原理见 [`docs/README.md`](docs/README.md)，结果目录说明见 [`result/README.md`](result/README.md)。
+
+## 9. 前后端实验平台
+
+项目提供本地 Web 平台，包括加密、解密和实验三个模块。后端是 FastAPI，前端是 React + Vite。
+
+先在项目根目录启动后端：
+
+```powershell
+uv run uvicorn backend.main:app --reload --port 8000
+```
+
+然后在另一个终端启动前端：
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+打开 Vite 输出的地址即可使用：
+
+- **加密模块**：上传秘密语音和载体语音，选择选帧映射，生成水印载体、恢复秘密语音、密钥和指标。
+- **解密模块**：上传水印载体和对应 `key.npz`，还原秘密语音。
+- **实验模块**：上传两段语音，选择攻击方式和攻击强度，在线播放攻击后的载体与恢复秘密语音，并查看 NCC、PESQ、ODG 和 SNR。
+
+后端接口文档启动后可在 <http://127.0.0.1:8000/docs> 查看。详细说明见 [`backend/README.md`](backend/README.md) 和 [`frontend/README.md`](frontend/README.md)。
